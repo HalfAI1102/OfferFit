@@ -30,12 +30,14 @@ function chips(items: string[]) {
 
 function photo(resume: StructuredResume, shape: string) {
   if (shape === "none") return "";
-  if (resume.photoUrl) return `<img class="photo photo-${shape}" src="${escapeHtml(resume.photoUrl)}" alt="${escapeHtml(resume.name)}的照片" />`;
-  return `<div class="photo photo-${shape} placeholder">${escapeHtml(resume.name.slice(0, 1) || "照")}</div>`;
+  if (resume.photoUrl) {
+    return `<div class="photo-slot"><img class="photo photo-${shape}" src="${escapeHtml(resume.photoUrl)}" alt="${escapeHtml(resume.name)}的照片" /></div>`;
+  }
+  return `<div class="photo-slot"><div class="photo photo-${shape} placeholder">${escapeHtml(resume.name.slice(0, 1) || "照")}</div></div>`;
 }
 
 function header(resume: StructuredResume, photoHtml: string, meta: string) {
-  return `<header>
+  return `<header class="${photoHtml ? "has-photo" : "no-photo"}">
     <div class="profile-label">个人简历</div>
     <div class="identity">
       <div class="identity-text">
@@ -100,20 +102,24 @@ export function renderResumeHtml(resume: StructuredResume, templateId: string) {
       padding: 46px 50px;
       box-shadow: 0 26px 80px rgba(15, 23, 42, .18);
       position: relative;
-      overflow: hidden;
+      overflow: visible;
     }
     .page::before { content: ""; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--accent); }
-    header { position: relative; padding-bottom: 22px; margin-bottom: 24px; border-bottom: 1px solid var(--line); z-index: 1; }
+    header { position: relative; padding-bottom: 22px; margin-bottom: 24px; border-bottom: 1px solid var(--line); z-index: 1; overflow: visible; }
     .profile-label { margin-bottom: 12px; color: var(--accent); font-size: 13px; font-weight: 850; letter-spacing: .18em; }
-    .identity { display: grid; grid-template-columns: 1fr auto; gap: 22px; align-items: start; }
+    .identity { display: grid; grid-template-columns: minmax(0, 1fr); gap: 22px; align-items: start; }
+    .has-photo .identity { grid-template-columns: minmax(0, 1fr) 116px; }
+    .no-photo .identity { max-width: 100%; }
     .identity-text { min-width: 0; padding-top: 2px; }
     h1 { margin: 0; font-size: 36px; line-height: 1.08; letter-spacing: 0; font-weight: 850; }
     .headline { margin: 8px 0 0; color: var(--accent); font-size: 15px; font-weight: 750; }
     .meta { margin: 10px 0 0; color: var(--muted); font-size: 11.5px; line-height: 1.7; overflow-wrap: anywhere; }
-    .photo { position: relative; z-index: 2; flex: 0 0 auto; width: 86px; height: 108px; object-fit: cover; border: 3px solid white; box-shadow: 0 12px 30px rgba(15,23,42,.16); background: var(--soft); }
-    .photo-circle { width: 94px; height: 94px; border-radius: 999px; }
+    .photo-slot { position: relative; z-index: 3; display: grid; width: 116px; min-height: 116px; place-items: center; justify-self: end; align-self: start; padding: 6px; overflow: visible; }
+    .photo-slot::before { content: ""; position: absolute; inset: 0; border-radius: 18px; background: color-mix(in srgb, var(--accent) 5%, white); opacity: .72; }
+    .photo { position: relative; z-index: 2; display: block; flex: 0 0 auto; width: 82px; height: 102px; object-fit: cover; object-position: center top; border: 3px solid white; box-shadow: 0 12px 28px rgba(15,23,42,.14); background: white; }
+    .photo-circle { width: 90px; height: 90px; border-radius: 999px; }
     .photo-rounded { border-radius: 14px; }
-    .photo-square { border-radius: 2px; }
+    .photo-square { border-radius: 4px; }
     .placeholder { display: grid; place-items: center; color: var(--accent); font-size: 34px; font-weight: 850; }
     .content { display: grid; gap: 26px; }
     .main, .side { min-width: 0; }
@@ -158,7 +164,7 @@ export function renderResumeHtml(resume: StructuredResume, templateId: string) {
     .variant-1 h2::before { content: ""; width: 18px; height: 2px; background: var(--accent); }
 
     .variant-2::before { height: 0; }
-    .variant-2 header { margin: -24px -26px 28px; padding: 28px 26px 24px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
+    .variant-2 header { margin: -24px -26px 28px; padding: 28px 30px 24px; background: var(--soft); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; }
     .variant-2 header .headline { color: var(--accent); }
     .variant-2 header .meta { color: var(--muted); }
     .variant-2 .photo { border-color: white; }
@@ -169,9 +175,9 @@ export function renderResumeHtml(resume: StructuredResume, templateId: string) {
 
     .variant-4::before { inset: 24px 24px auto; height: 1px; background: var(--line); }
     .variant-4 header { text-align: center; }
-    .variant-4 .identity { grid-template-columns: 1fr; justify-items: center; }
+    .variant-4 .identity, .variant-4 .has-photo .identity { grid-template-columns: 1fr; justify-items: center; }
     .variant-4 .identity-text { order: 2; }
-    .variant-4 .photo { order: 1; }
+    .variant-4 .photo-slot { order: 1; justify-self: center; margin-bottom: 10px; }
     .variant-4 h2 { color: var(--ink); border-bottom: 1px solid var(--line); padding-bottom: 7px; }
 
     .variant-5 .side .section { background: var(--soft); border-radius: 14px; padding: 14px; }
@@ -186,7 +192,7 @@ export function renderResumeHtml(resume: StructuredResume, templateId: string) {
     @page { size: A4; margin: 12mm; }
     @media print {
       body { background: white; }
-      .page { width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; }
+      .page { width: auto; min-height: auto; margin: 0; padding: 0; box-shadow: none; overflow: visible; }
       .page::before { display: none; }
     }
     @media (max-width: 760px) {
@@ -197,10 +203,11 @@ export function renderResumeHtml(resume: StructuredResume, templateId: string) {
       .layout-sidebar .side { margin-left: 0; border-radius: 18px; padding: 18px; }
       .layout-sidebar::after { display: none; }
       .variant-2 header { margin: -28px -28px 24px; padding: 30px 28px 24px; }
-      .identity { grid-template-columns: 1fr auto; align-items: flex-start; }
+      .has-photo .identity { grid-template-columns: minmax(0, 1fr) 92px; align-items: flex-start; gap: 14px; }
       h1 { font-size: 30px; }
-      .photo { width: 76px; height: 88px; }
-      .photo-circle { width: 82px; height: 82px; }
+      .photo-slot { width: 92px; min-height: 92px; padding: 4px; }
+      .photo { width: 68px; height: 82px; }
+      .photo-circle { width: 74px; height: 74px; }
     }
   </style>
 </head>
