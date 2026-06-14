@@ -1,0 +1,130 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  min-height: 100%;
+  background: #ffffff;
+}
+
+body {
+  min-height: 100%;
+  margin: 0;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.055) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.055) 1px, transparent 1px),
+    radial-gradient(circle at 50% 0%, rgba(0, 0, 0, 0.06), transparent 34%),
+    #ffffff;
+  background-size: 48px 48px, 48px 48px, 100% 720px, auto;
+  color: #000000;
+}
+
+@keyframes grid-pan {
+  from {
+    background-position: 0 0, 0 0, 50% 0, 0 0;
+  }
+  to {
+    background-position: 48px 0, 0 48px, 50% 0, 0 0;
+  }
+}
+
+@keyframes vercel-sweep {
+  0% {
+    transform: translateX(-120%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@keyframes soft-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.vercel-hero {
+  position: relative;
+  isolation: isolate;
+}
+
+.vercel-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, rgba(250, 250, 250, 0.9), rgba(255, 255, 255, 0.5));
+  background-size: 42px 42px, 42px 42px, auto;
+  mask-image: linear-gradient(to bottom, black 0%, transparent 88%);
+  animation: grid-pan 18s linear infinite;
+}
+
+.vercel-sweep {
+  position: relative;
+  overflow: hidden;
+}
+
+.vercel-sweep::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 38%;
+  background: linear-gradient(90deg, transparent, rgba(0, 112, 243, 0.16), transparent);
+  animation: vercel-sweep 4s ease-in-out infinite;
+}
+
+.soft-rise {
+  animation: soft-rise 520ms ease both;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.panel {
+  border: 1px solid #e5e5e5;
+  background: rgba(255, 255, 255, 0.94);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+}
+
+.focus-ring:focus-visible {
+  outline: 2px solid rgba(0, 0, 0, 0.45);
+  outline-offset: 2px;
+}
+
+.resume-preview-frame {
+  background:
+    linear-gradient(45deg, #f6f6f6 25%, transparent 25%),
+    linear-gradient(-45deg, #f6f6f6 25%, transparent 25%),
+    linear-gradient(45deg, transparent 75%, #f6f6f6 75%),
+    linear-gradient(-45deg, transparent 75%, #f6f6f6 75%),
+    #ffffff;
+  background-size: 20px 20px;
+  background-position: 0 0, 0 10px, 10px -10px, -10px 0;
+}
+
+@media print {
+  .app-shell {
+    display: none;
+  }
+}
