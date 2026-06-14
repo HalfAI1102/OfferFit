@@ -1,4 +1,3 @@
-import OpenAI from "openai";
 import { z } from "zod";
 import { analysisSchema, interviewFeedbackSchema, interviewQuestionSetSchema, structuredResumeSchema } from "@/lib/schemas";
 import type { AnalysisReport, InterviewFeedback, InterviewQuestionSet, StructuredResume } from "@/lib/types";
@@ -19,16 +18,16 @@ export type AiConfig = {
 
 type RecruitmentType = "internship" | "campus" | "experienced";
 
-function getClient(config?: AiConfig) {
+function apiKey(config?: AiConfig) {
   const apiKey = config?.apiKey || process.env.DEEPSEEK_API_KEY;
   if (!apiKey) {
     throw new Error("缺少 API Key。请在页面里的“模型接入”中填写 DeepSeek API Key。");
   }
+  return apiKey;
+}
 
-  return new OpenAI({
-    apiKey,
-    baseURL: config?.baseURL || process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com"
-  });
+function baseUrl(config?: AiConfig) {
+  return (config?.baseURL || process.env.DEEPSEEK_BASE_URL || "https://api.deepseek.com").replace(/\/+$/, "");
 }
 
 function model(config?: AiConfig) {
@@ -69,17 +68,51 @@ function recruitmentGuidance(type?: RecruitmentType | string) {
 }
 
 async function completeJson<T>(prompt: string, schema: z.ZodSchema<T>, config?: AiConfig): Promise<T> {
-  const client = getClient(config);
-  const response = await client.chat.completions.create({
-    model: model(config),
-    temperature: 0.2,
-    response_format: { type: "json_object" },
-    messages: [
-      { role: "system", content: SYSTEM_GUARDRAILS },
-      { role: "user", content: prompt }
-    ]
-  });
-  const content = response.choices[0]?.message?.content;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 90_000);
+  let response: Response;
+
+  try {
+    response = await fetch(`${baseUrl(config)}/chat/completions`, {
+      method: "POST",
+      signal: controller.signal,
+      headers: {
+        "content-type": "application/json",
+        "authorization": `Bearer ${apiKey(config)}`
+      },
+      body: JSON.stringify({
+        model: model(config),
+        temperature: 0.2,
+        response_format: { type: "json_object" },
+        messages: [
+          { role: "system", content: SYSTEM_GUARDRAILS },
+          { role: "user", content: prompt }
+        ]
+      })
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "AbortError") {
+      throw new Error(`连接 ${baseUrl(config)} 超时，请稍后重试，或换一个 OpenAI 兼容接口地址。`);
+    }
+    throw new Error(`无法连接 ${baseUrl(config)}，当前部署环境可能访问不到该接口。请检查接口地址，或换一个可从 Cloudflare 访问的 OpenAI 兼容网关。`);
+  } finally {
+    clearTimeout(timeout);
+  }
+
+  const rawText = await response.text();
+  if (!response.ok) {
+    let detail = rawText;
+    try {
+      const data = JSON.parse(rawText) as { error?: { message?: string } | string; message?: string };
+      detail = typeof data.error === "string" ? data.error : data.error?.message || data.message || rawText;
+    } catch {
+      detail = rawText;
+    }
+    throw new Error(`DeepSeek 返回 ${response.status}：${detail || response.statusText}`);
+  }
+
+  const data = JSON.parse(rawText) as { choices?: Array<{ message?: { content?: string } }> };
+  const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error("AI 返回了空内容。");
   return schema.parse(JSON.parse(extractJson(content)));
 }
